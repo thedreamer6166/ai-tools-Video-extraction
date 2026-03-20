@@ -1,64 +1,49 @@
-# Deployment Guide
+# 公网部署说明
 
-This project is prepared for a low-cost public deployment setup:
+本文档对应公网部署版 `v0.2`。
+
+推荐方案：
 
 - Frontend: Vercel
 - Backend: Render
 
-## Recommended Architecture
+## 部署架构
 
-- Deploy `vue_frontend` to Vercel
-- Deploy `fastapi_backend` to Render
-- Configure the frontend to call the Render backend URL
-- Configure the backend CORS to allow the Vercel frontend domain
+```text
+GitHub
+├─ vue_frontend -> Vercel
+└─ fastapi_backend -> Render
+```
 
-## 1. Deploy Frontend to Vercel
+## 1. 部署前端到 Vercel
 
-Official references:
+步骤：
 
-- Vercel environment variables: https://vercel.com/docs/environment-variables
-- Vercel project settings: https://vercel.com/docs/projects/project-configuration/project-settings
+1. 在 Vercel 导入本 GitHub 仓库
+2. Root Directory 设为 `vue_frontend`
+3. Framework 选择 `Vite`
+4. Build Command 使用 `npm run build`
+5. Output Directory 使用 `dist`
 
-Steps:
-
-1. Import this GitHub repository into Vercel.
-2. Set the project Root Directory to `vue_frontend`.
-3. Keep the default Vite build command `npm run build`.
-4. Keep the output directory as `dist`.
-5. Add these environment variables in Vercel Project Settings:
+环境变量：
 
 ```env
 VITE_API_BASE_URL=https://YOUR-RENDER-BACKEND.onrender.com
 VITE_WS_BASE_URL=wss://YOUR-RENDER-BACKEND.onrender.com
 ```
 
-6. Trigger a deployment.
+## 2. 部署后端到 Render
 
-## 2. Deploy Backend to Render
+步骤：
 
-Official references:
+1. 在 Render 创建新的 Web Service
+2. 选择本 GitHub 仓库
+3. Runtime 使用 `Docker`
+4. Root Directory 设为 `fastapi_backend`
+5. Dockerfile Path 设为 `./Dockerfile`
+6. Health Check Path 设为 `/health`
 
-- Render Docker deploys: https://render.com/docs/docker
-- Render monorepo support: https://render.com/docs/monorepo-support
-- Render blueprint spec: https://render.com/docs/blueprint-spec
-- Render health checks: https://render.com/docs/health-checks
-
-This repository already includes:
-
-- `fastapi_backend/Dockerfile`
-- `fastapi_backend/.dockerignore`
-- `render.yaml`
-
-Steps:
-
-1. In Render, create a new Web Service from this GitHub repository.
-2. Use the Blueprint flow or configure the service manually.
-3. If configuring manually:
-   - Runtime: Docker
-   - Root Directory: `fastapi_backend`
-   - Dockerfile Path: `./Dockerfile`
-   - Health Check Path: `/health`
-4. Add these environment variables in Render:
+环境变量：
 
 ```env
 LLM_API_KEY=your_llm_api_key_here
@@ -78,43 +63,44 @@ OSS_ENDPOINT=oss-cn-beijing.aliyuncs.com
 ALLOWED_ORIGINS=https://YOUR-VERCEL-DOMAIN.vercel.app
 ```
 
-Notes:
+说明：
 
-- Render injects `PORT` automatically, and the backend is now configured to use it.
-- Because this app needs `ffmpeg`, Docker deployment is the safer choice.
+- Render 会自动注入 `PORT`
+- 当前后端代码已兼容 Render 端口和冷启动场景
+- 下载器已兼容 Render 环境下 `ffmpeg` 通过 PATH 调用的方式
 
-## 3. Connect Frontend and Backend
+## 3. 联通前后端
 
-After Render gives you a public backend URL:
+当 Render 给出公网地址后：
 
-1. Go back to Vercel.
-2. Update:
+1. 回到 Vercel
+2. 更新：
 
 ```env
 VITE_API_BASE_URL=https://YOUR-RENDER-BACKEND.onrender.com
 VITE_WS_BASE_URL=wss://YOUR-RENDER-BACKEND.onrender.com
 ```
 
-3. Redeploy the Vercel project.
-4. In Render, set:
+3. 重新部署前端
+4. 在 Render 中确认：
 
 ```env
 ALLOWED_ORIGINS=https://YOUR-VERCEL-DOMAIN.vercel.app
 ```
 
-5. Redeploy the Render service if required.
+5. 必要时重新部署后端
 
-## 4. Validation Checklist
+## 4. 验证清单
 
-- Frontend homepage opens on Vercel
-- Backend `/health` returns `200`
-- Browser can create a task successfully
-- WebSocket progress updates arrive correctly
-- Final transcript and summary are visible in the frontend
+- 前端首页能打开
+- 后端 `/health` 返回 `200`
+- 可以创建任务
+- WebSocket 能收到实时进度
+- 前端能显示转写和摘要
 
-## 5. Current Limitations
+## 5. v0.2 已知限制
 
-- Render free instances may sleep when idle
-- Task state is still stored in memory
-- Results are not persisted across service restarts
-- OSS and model credentials still need to be configured manually on the platforms
+- Render 免费实例会冷启动
+- 任务状态仍保存在进程内存中
+- 结果不会跨服务重启持久化
+- 某些平台在云端下载更容易触发风控
