@@ -21,6 +21,8 @@ from pydantic import BaseModel
 from config import get_settings
 from orchestrator import run_extraction_pipeline, get_task_results
 
+APP_VERSION = "0.2.0"
+
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
 logger = logging.getLogger(__name__)
 settings = get_settings()
@@ -121,7 +123,7 @@ async def lifespan(app: FastAPI):
 app = FastAPI(
     title="网络视频内容提取与总结工具",
     description="yt-dlp + ASR + LLM 驱动的视频内容摘要服务，使用 WebSocket 实时推送进度",
-    version="2.0.0",
+    version=APP_VERSION,
     lifespan=lifespan,
 )
 
@@ -148,7 +150,7 @@ class ExtractionRequest(BaseModel):
 # ─────────────────────────────────────────────
 @app.get("/health", tags=["系统"])
 async def health_check():
-    return {"status": "ok", "version": "2.0.0", "comm": "websocket"}
+    return {"status": "ok", "version": APP_VERSION, "comm": "websocket"}
 
 
 @app.post("/api/tasks", status_code=202, tags=["任务"])

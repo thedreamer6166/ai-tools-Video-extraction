@@ -8,9 +8,9 @@
           </div>
           <span class="brand-name">VideoScope<span class="brand-ai"> AI</span></span>
         </div>
-        <div class="navbar-status" v-if="backendOk !== null">
-          <span class="status-indicator" :class="backendOk ? 'ok' : 'err'"></span>
-          <span class="status-text">{{ backendOk ? '后端已连接' : '后端离线' }}</span>
+        <div class="navbar-status">
+          <span class="status-indicator" :class="backendIndicatorClass"></span>
+          <span class="status-text">{{ backendStatusText }}</span>
         </div>
       </div>
     </header>
@@ -18,17 +18,24 @@
     <main class="app-main">
       <section class="hero">
         <h1 class="hero-title">
-          <span class="gradient-text">AI 视频内容</span>
-          <br />提取与总结
+          <span class="gradient-text">AI 视频内容提取</span>
+          <br />与智能总结
         </h1>
         <p class="hero-sub">
-          粘贴视频链接 -> 自动提取音频 -> 语音识别 -> AI 生成摘要<br />
-          支持 1000+ 视频平台，由 <code>qwen-max-latest</code> 驱动
+          视频链接输入 -> 下载音频 -> 语音识别 -> AI 摘要生成<br />
+          支持 1000+ 视频平台，默认使用 <code>qwen-max-latest</code>
         </p>
       </section>
 
       <div class="content-wrapper">
         <UrlInputCard :loading="isProcessing" @submit="handleSubmit" />
+
+        <transition name="panel-enter">
+          <div v-if="showBackendHint" class="backend-hint" :class="backendState">
+            <strong>{{ backendHintTitle }}</strong>
+            <span>{{ backendHintText }}</span>
+          </div>
+        </transition>
 
         <transition name="panel-enter">
           <ProgressTracker
@@ -63,7 +70,7 @@
         <transition name="panel-enter">
           <div v-if="isFinished" class="restart-bar">
             <el-button @click="handleReset" :icon="RefreshIcon" size="large" class="restart-btn">
-              处理新视频
+              再处理一个视频
             </el-button>
           </div>
         </transition>
@@ -77,8 +84,8 @@
 </template>
 
 <script setup>
-import { ref, computed, onMounted, shallowRef, unref } from 'vue'
-import { Refresh } from '@element-plus/icons-vue'
+import { computed, onMounted, ref, shallowRef, unref } from 'vue'
+import { Film, Refresh } from '@element-plus/icons-vue'
 import { ElMessage } from 'element-plus'
 
 import UrlInputCard from '@/components/UrlInputCard.vue'
@@ -91,10 +98,7 @@ import { useTaskProgress } from '@/composables/useTaskProgress.js'
 
 const RefreshIcon = shallowRef(Refresh)
 
-const backendOk = ref(null)
-onMounted(async () => {
-  backendOk.value = await healthCheck()
-})
+const backendState = ref('checking')
 
 const { taskState, connect, reset } = useTaskProgress()
 
@@ -111,42 +115,98 @@ const showResults = computed(() =>
   Boolean(currentTask.value.transcript || currentTask.value.summary)
 )
 
-const isFinished = computed(() =>
-  ['done', 'error'].includes(currentTask.value.status)
-)
+const isFinished = computed(() => ['done', 'error'].includes(currentTask.value.status))
 
 const usedFallback = computed(() => {
   if (!currentTask.value.model_used) return false
   return currentTask.value.model_used !== 'qwen-max-latest'
 })
 
+const backendIndicatorClass = computed(() => {
+  if (backendState.value === 'ready') return 'ok'
+  if (backendState.value === 'waking' || backendState.value === 'checking') return 'warming'
+  return 'err'
+})
+
+const backendStatusText = computed(() => {
+  if (backendState.value === 'ready') return '后端服务正常'
+  if (backendState.value === 'waking') return '后端服务唤醒中'
+  if (backendState.value === 'checking') return '正在检测后端状态'
+  return '后端连接异常'
+})
+
+const showBackendHint = computed(() =>
+  ['waking', 'error'].includes(backendState.value) && !showProgress.value
+)
+
+const backendHintTitle = computed(() => {
+  if (backendState.value === 'waking') return '后端正在唤醒'
+  return '后端暂时不可用'
+})
+
+const backendHintText = computed(() => {
+  if (backendState.value === 'waking') {
+    return 'Render 免费实例首次访问可能需要十几秒唤醒，提交任务时我们会继续自动尝试。'
+  }
+  return '请稍后重试；如果你刚打开页面，这通常是 Render 免费实例冷启动造成的。'
+})
+
 const resultBannerText = computed(() => {
   if (currentTask.value.summary && currentTask.value.transcript) {
-    return '摘要与转写都已经返回，可以直接查看和复制。'
+    return '摘要和转写内容都已经准备好，可以直接查看和复制。'
   }
   if (currentTask.value.summary) {
-    return 'AI 摘要已返回，正在展示结果。'
+    return 'AI 摘要已返回，转写内容可能仍在补充中。'
   }
   if (currentTask.value.transcript) {
-    return '转写结果已返回，摘要即将展示。'
+    return '转写内容已返回，摘要内容可能仍在补充中。'
   }
-  return '结果处理中。'
+  return '结果已生成。'
+})
+
+function sleep(ms) {
+  return new Promise((resolve) => window.setTimeout(resolve, ms))
+}
+
+async function checkBackendHealth({ retries = 0, silent = false } = {}) {
+  backendState.value = silent ? 'checking' : 'waking'
+
+  for (let attempt = 0; attempt <= retries; attempt += 1) {
+    const ok = await healthCheck()
+    if (ok) {
+      backendState.value = 'ready'
+      return true
+    }
+
+    if (attempt < retries) {
+      backendState.value = 'waking'
+      await sleep(2500)
+    }
+  }
+
+  backendState.value = 'error'
+  return false
+}
+
+onMounted(async () => {
+  await checkBackendHealth({ retries: 1, silent: true })
 })
 
 async function handleSubmit({ url, language, summaryLanguage }) {
-  if (!backendOk.value) {
-    ElMessage.error('后端服务未启动，请先运行后端')
-    return
-  }
-
   reset()
+
+  if (backendState.value !== 'ready') {
+    await checkBackendHealth({ retries: 1 })
+  }
 
   try {
     const { task_id } = await createTask(url, language, summaryLanguage)
+    backendState.value = 'ready'
     ElMessage.success({ message: '任务创建成功', duration: 2000 })
     await connect(task_id)
   } catch (err) {
-    ElMessage.error(`提交失败: ${err.message}`)
+    backendState.value = 'error'
+    ElMessage.error(`提交失败：${err.message}。如果你刚打开页面，请等待后端唤醒后再试。`)
   }
 }
 
@@ -233,6 +293,11 @@ function handleReset() {
   animation: pulse-ring 2s ease-out infinite;
 }
 
+.status-indicator.warming {
+  background: #f6ad55;
+  box-shadow: 0 0 0 6px rgba(246, 173, 85, 0.14);
+}
+
 .status-indicator.err {
   background: var(--accent-red);
 }
@@ -287,6 +352,36 @@ function handleReset() {
   gap: 20px;
 }
 
+.backend-hint {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 14px 18px;
+  border-radius: 16px;
+  border: 1px solid transparent;
+}
+
+.backend-hint strong {
+  font-size: 0.94rem;
+  color: var(--text-primary);
+}
+
+.backend-hint span {
+  font-size: 0.82rem;
+  color: var(--text-secondary);
+  line-height: 1.6;
+}
+
+.backend-hint.waking {
+  background: rgba(246, 173, 85, 0.08);
+  border-color: rgba(246, 173, 85, 0.24);
+}
+
+.backend-hint.error {
+  background: rgba(245, 101, 101, 0.08);
+  border-color: rgba(245, 101, 101, 0.22);
+}
+
 .results-grid {
   display: grid;
   grid-template-columns: 1fr 1fr;
@@ -337,6 +432,14 @@ function handleReset() {
 @media (max-width: 768px) {
   .results-grid {
     grid-template-columns: 1fr;
+  }
+
+  .navbar-inner {
+    padding: 0 16px;
+  }
+
+  .status-text {
+    display: none;
   }
 }
 

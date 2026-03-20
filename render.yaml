@@ -1,0 +1,10 @@
+services:
+  - type: web
+    name: ai-tools-video-extraction-api
+    env: docker
+    plan: free
+    rootDir: fastapi_backend
+    dockerfilePath: ./Dockerfile
+    dockerContext: ./
+    autoDeploy: true
+    healthCheckPath: /health
