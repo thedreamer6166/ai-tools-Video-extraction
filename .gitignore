@@ -1,0 +1,47 @@
+# OS / editor
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+*.swp
+*.swo
+
+# Python
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+.venv/
+venv/
+
+# Environment files
+.env
+.env.*
+!.env.example
+!.env.sample
+!.env.template
+
+# Backend runtime / outputs
+fastapi_backend/downloads/
+fastapi_backend/results/
+fastapi_backend/*.log
+fastapi_backend/*.out
+fastapi_backend/*.err
+fastapi_backend/fatal_error.txt
+fastapi_backend/CRITICAL_FATAL.txt
+
+# Frontend
+vue_frontend/node_modules/
+vue_frontend/dist/
+vue_frontend/dist-ssr/
+vue_frontend/*.local
+vue_frontend/*.out
+vue_frontend/*.err
+
+# General logs
+logs/
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*

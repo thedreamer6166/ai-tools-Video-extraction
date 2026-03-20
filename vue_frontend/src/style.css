@@ -1,0 +1,148 @@
+/* ================================================
+   全局样式 - 深色毛玻璃主题
+   ================================================ */
+
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap');
+
+/* ── CSS 变量 ── */
+:root {
+  --bg-primary: #0d1117;
+  --bg-secondary: #161b22;
+  --bg-card: rgba(22, 27, 34, 0.85);
+  --bg-glass: rgba(255, 255, 255, 0.04);
+  --border-subtle: rgba(255, 255, 255, 0.08);
+  --border-active: rgba(99, 179, 237, 0.5);
+
+  --accent-blue: #63b3ed;
+  --accent-purple: #b794f4;
+  --accent-green: #68d391;
+  --accent-orange: #f6ad55;
+  --accent-red: #fc8181;
+
+  --text-primary: #e2e8f0;
+  --text-secondary: #8b9ab0;
+  --text-muted: #4a5568;
+
+  --gradient-hero: linear-gradient(135deg, #1a1f35 0%, #0d1117 50%, #1a1035 100%);
+  --gradient-accent: linear-gradient(135deg, #63b3ed, #b794f4);
+  --gradient-success: linear-gradient(135deg, #68d391, #4fd1c5);
+
+  --shadow-glass: 0 8px 32px rgba(0, 0, 0, 0.4), inset 0 1px 0 rgba(255,255,255,0.06);
+  --shadow-glow-blue: 0 0 24px rgba(99, 179, 237, 0.15);
+  --shadow-glow-purple: 0 0 24px rgba(183, 148, 244, 0.15);
+
+  --radius-card: 16px;
+  --radius-btn: 10px;
+  --transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+/* ── 全局 Reset ── */
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+html { font-size: 16px; scroll-behavior: smooth; }
+
+body {
+  font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+  background: var(--gradient-hero);
+  background-attachment: fixed;
+  color: var(--text-primary);
+  min-height: 100vh;
+  line-height: 1.6;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* ── 动态背景粒子效果 ── */
+body::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  background:
+    radial-gradient(ellipse 80% 50% at 20% 10%, rgba(99,179,237,0.06) 0%, transparent 60%),
+    radial-gradient(ellipse 60% 40% at 80% 80%, rgba(183,148,244,0.06) 0%, transparent 60%),
+    radial-gradient(ellipse 40% 60% at 50% 50%, rgba(104,211,145,0.03) 0%, transparent 70%);
+  pointer-events: none;
+  z-index: 0;
+}
+
+/* ── 滚动条美化 ── */
+::-webkit-scrollbar { width: 6px; height: 6px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.12); border-radius: 3px; }
+::-webkit-scrollbar-thumb:hover { background: rgba(255,255,255,0.2); }
+
+/* ── 选中文本 ── */
+::selection { background: rgba(99,179,237,0.3); color: #fff; }
+
+/* ── 通用工具类 ── */
+.glass-card {
+  background: var(--bg-card);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-card);
+  box-shadow: var(--shadow-glass);
+}
+
+.gradient-text {
+  background: var(--gradient-accent);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+}
+
+.glow-blue { box-shadow: var(--shadow-glow-blue); }
+.glow-purple { box-shadow: var(--shadow-glow-purple); }
+
+/* ── Element Plus 深色覆写 ── */
+html { color-scheme: dark; }
+
+.el-input__wrapper {
+  background: rgba(255,255,255,0.04) !important;
+  border: 1px solid var(--border-subtle) !important;
+  border-radius: var(--radius-btn) !important;
+  box-shadow: none !important;
+  transition: var(--transition) !important;
+}
+.el-input__wrapper:hover,
+.el-input__wrapper.is-focus {
+  border-color: var(--accent-blue) !important;
+  box-shadow: 0 0 0 2px rgba(99,179,237,0.15) !important;
+}
+.el-input__inner { color: var(--text-primary) !important; font-size: 0.95rem !important; }
+.el-input__inner::placeholder { color: var(--text-muted) !important; }
+
+.el-button { border-radius: var(--radius-btn) !important; font-weight: 600 !important; }
+
+.el-progress-bar__outer { background: rgba(255,255,255,0.08) !important; border-radius: 99px !important; }
+.el-progress-bar__inner { border-radius: 99px !important; }
+
+.el-step__title { color: var(--text-secondary) !important; font-size: 0.8rem !important; }
+.el-step__title.is-process { color: var(--accent-blue) !important; }
+.el-step__title.is-finish { color: var(--accent-green) !important; }
+.el-step__head.is-finish .el-step__line { background: var(--accent-green) !important; }
+.el-step__icon.is-text { border-color: var(--border-subtle) !important; background: var(--bg-secondary) !important; }
+.el-step__head.is-process .el-step__icon { border-color: var(--accent-blue) !important; }
+.el-step__head.is-finish .el-step__icon { border-color: var(--accent-green) !important; background: rgba(104,211,145,0.15) !important; }
+
+/* ── 自定义动画 ── */
+@keyframes fadeSlideUp {
+  from { opacity: 0; transform: translateY(20px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+@keyframes pulse-ring {
+  0%   { transform: scale(0.9); box-shadow: 0 0 0 0 rgba(99,179,237,0.4); }
+  70%  { transform: scale(1);   box-shadow: 0 0 0 12px rgba(99,179,237,0); }
+  100% { transform: scale(0.9); box-shadow: 0 0 0 0 rgba(99,179,237,0); }
+}
+@keyframes shimmer {
+  0%   { background-position: -200% center; }
+  100% { background-position: 200% center; }
+}
+@keyframes spin { to { transform: rotate(360deg); } }
+@keyframes float {
+  0%, 100% { transform: translateY(0px); }
+  50%       { transform: translateY(-6px); }
+}
+
+.animate-fade-slide-up { animation: fadeSlideUp 0.45s ease both; }
+.animate-float         { animation: float 3s ease-in-out infinite; }
