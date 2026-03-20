@@ -1,0 +1,10 @@
+.env
+.venv
+__pycache__
+downloads
+results
+*.log
+*.out
+*.err
+CRITICAL_FATAL.txt
+fatal_error.txt
